@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b0f19">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ruta Escolar - Alertas Telegram</title>
+  <style>
+    :root {
+      --bg-primary: #0b0f19;
+      --bg-secondary: #151c2c;
+      --bg-tertiary: #1e293b;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-blue: #3b82f6;
+      --accent-blue-hover: #2563eb;
+      --accent-green: #10b981;
+      --accent-green-hover: #059669;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --border-color: #334155;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      padding-bottom: 40px;
+      line-height: 1.4;
+    }
+
+    /* Navegación superior fija */
+    header {
+      background-color: var(--bg-secondary);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .header-top h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gps-badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background-color: var(--bg-tertiary);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .gps-badge.active {
+      background-color: rgba(16, 185, 129, 0.2);
+      color: var(--accent-green);
+      border: 1px solid var(--accent-green);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background-color: var(--bg-tertiary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      padding: 12px 6px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background-color: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+    }
+
+    /* Contenedor principal */
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      color: var(--text-primary);
+    }
+
+    /* Formularios y botones táctiles */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, opacity 0.2s;
+      color: #ffffff;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-blue { background-color: var(--accent-blue); }
+    .btn-green { background-color: var(--accent-green); }
+    .btn-amber { background-color: var(--accent-amber); color: #0b0f19; }
+    .btn-red { background-color: var(--accent-red); }
+    .btn-outline {
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .btn-sm {
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      width: auto;
+    }
+
+    /* Modo Conducción - Pantalla Gigante */
+    .drive-hud {
+      text-align: center;
+      padding: 24px 16px;
+      background: linear-gradient(180deg, #151c2c 0%, #0f172a 100%);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+
+    .drive-hud.active-route {
+      border-color: var(--accent-green);
+    }
+
+    .hud-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .hud-student {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+
+    .hud-distance {
+      font-size: 4rem;
+      font-weight: 900;
+      color: var(--accent-green);
+      line-height: 1;
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-distance.warning {
+      color: var(--accent-amber);
+    }
+
+    .hud-subtext {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .btn-giant {
+      padding: 22px;
+      font-size: 1.35rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+
+    .drive-controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* Lista de paradas */
+    .stop-item {
+      background-color: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stop-item.notified {
+      border-color: var(--accent-green);
+      opacity: 0.75;
+    }
+
+    .stop-item.skipped {
+      border-color: var(--accent-amber);
+      opacity: 0.6;
+    }
+
+    .stop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .stop-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .stop-meta {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .stop-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background-color: var(--bg-tertiary);
+    }
+
+    .status-pill.done {
+      background-color: rgba(16, 185, 129, 0.2);
+      color: var(--accent-green);
+    }
+
+    .status-pill.skip {
+      background-color: rgba(245, 158, 11, 0.2);
+      color: var(--accent-amber);
+    }
+
+    .coords-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .info-box {
+      background-color: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-top: 12px;
+    }
+
+    .info-box code {
+      background-color: var(--bg-primary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--accent-amber);
+      word-break: break-all;
+    }
+
+    /* Toast de notificaciones en pantalla */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #1e293b;
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--accent-blue);
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      z-index: 999;
+      display: none;
+      max-width: 90%;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>🚐 Ruta Escolar</h1>
+    <span id="gpsStatus" class="gps-badge">GPS Inactivo</span>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('drive')">🚦 Conducir</button>
+    <button class="tab-btn" onclick="switchTab('stops')">📍 Paradas</button>
+    <button class="tab-btn" onclick="switchTab('config')">⚙️ Bot</button>
+  </nav>
+</header>
+
+<main>
+  <!-- =========================================================
+       SECCIÓN 3: MODO CONDUCCIÓN (100% AUTOMÁTICO Y MANOS LIBRES)
+       ========================================================= -->
+  <section id="tab-drive" class="section active">
+    <div class="card">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="alertRadius">Distancia de aviso anticipado:</label>
+        <select id="alertRadius" onchange="saveSettings()">
+          <option value="200">200 metros antes</option>
+          <option value="250" selected>250 metros antes (Recomendado)</option>
+          <option value="300">300 metros antes</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Panel HUD gigante para lectura rápida mientras conduces -->
+    <div id="driveHud" class="drive-hud">
+      <div class="hud-label" id="hudStatusLabel">Siguiente parada pendiente</div>
+      <div class="hud-student" id="hudStudentName">--</div>
+      <div class="hud-distance" id="hudDistance">--- m</div>
+      <div class="hud-subtext" id="hudAccuracy">Presiona Iniciar Recorrido para activar GPS</div>
+    </div>
+
+    <button id="btnToggleDrive" class="btn btn-green btn-giant" onclick="toggleDriving()">
+      ▶️ INICIAR RECORRIDO
+    </button>
+
+    <div class="drive-controls-grid">
+      <button class="btn btn-amber" onclick="skipCurrentStop()">
+        ⏭️ Saltar / No va hoy
+      </button>
+      <button class="btn btn-outline" onclick="resetRouteDay()">
+        🔄 Reiniciar recorrido
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>Estado de la Ruta Hoy</h2>
+      <div id="driveRouteList"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECCIÓN 2: REGISTRO Y ORDEN DE PARADAS
+       ========================================================= -->
+  <section id="tab-stops" class="section">
+    <div class="card">
+      <h2 id="formTitle">Agregar Nueva Parada</h2>
+      <input type="hidden" id="editStopId">
+
+      <div class="form-group">
+        <label for="studentName">Nombre del niño/a:</label>
+        <input type="text" id="studentName" placeholder="Ej. Mateo Pérez">
+      </div>
+
+      <div class="form-group">
+        <label for="chatId">Chat ID de Telegram (Padre/Madre):</label>
+        <input type="text" id="chatId" inputmode="numeric" placeholder="Ej. 123456789">
+      </div>
+
+      <div class="form-group">
+        <button type="button" class="btn btn-blue" onclick="captureCurrentLocation()">
+          📍 Capturar mi ubicación actual
+        </button>
+        <div class="coords-box">
+          <input type="number" step="any" id="stopLat" placeholder="Latitud">
+          <input type="number" step="any" id="stopLng" placeholder="Longitud">
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-green" onclick="saveStop()">
+        💾 Guardar Parada
+      </button>
+      <button type="button" id="btnCancelEdit" class="btn btn-outline" style="margin-top: 8px; display: none;" onclick="cancelEdit()">
+        Cancelar Edición
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>Orden de Recogida (<span id="stopsCount">0</span>)</h2>
+      <div id="manageStopsList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Respaldo de Seguridad (JSON)</h2>
+      <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">
+        Exporta tu lista y configuración para guardarlas o pasarlas a otro teléfono.
+      </p>
+      <div class="drive-controls-grid" style="margin-bottom: 0;">
+        <button class="btn btn-outline" onclick="exportBackup()">📤 Exportar JSON</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📥 Importar JSON</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importBackup(event)">
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECCIÓN 1: CONFIGURACIÓN DEL BOT DE TELEGRAM
+       ========================================================= -->
+  <section id="tab-config" class="section">
+    <div class="card">
+      <h2>Configuración del Bot de Telegram</h2>
+      <div class="form-group">
+        <label for="botToken">Bot Token (obtenido en @BotFather):</label>
+        <input type="text" id="botToken" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz">
+      </div>
+
+      <button class="btn btn-green" onclick="saveSettings()" style="margin-bottom: 10px;">
+        💾 Guardar Token
+      </button>
+
+      <button class="btn btn-blue" onclick="testTelegramBot()">
+        🔌 Probar conexión con Telegram
+      </button>
+
+      <div id="botTestResult" style="margin-top: 12px; font-size: 0.9rem;"></div>
+
+      <div class="info-box">
+        <strong>¿Cómo obtener el Chat ID de cada padre?</strong><br><br>
+        <strong>Opción 1 (Más fácil):</strong> Pide al padre/madre que abra Telegram, busque <code>@userinfobot</code>, presione Iniciar y te envíe el número que aparece en <em>Id</em>.<br><br>
+        <strong>Opción 2 (Directo con tu Bot):</strong><br>
+        1. Pide al padre que busque tu bot y presione <strong>Iniciar</strong> (o envíe "Hola").<br>
+        2. Abre en tu navegador:<br>
+        <code>https://api.telegram.org/bot&lt;TU_TOKEN&gt;/getUpdates</code><br>
+        3. Busca el número dentro de <code>"chat":{"id": 123456789}</code>.
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  // =========================================================
+  // ESTADO GLOBAL Y PERSISTENCIA (LOCALSTORAGE)
+  // =========================================================
+  const STORAGE_KEY = 'ruta_escolar_app_v1';
+
+  let appState = {
+    botToken: '',
+    alertRadius: 250,
+    stops: [] // { id, name, chatId, lat, lng, status: 'pending' | 'notified' | 'skipped' }
+  };
+
+  let isDriving = false;
+  let watchId = null;
+  let wakeLock = null;
+  let isSendingTelegram = false; // Evita envíos concurrentes duplicados
+
+  // Inicializar aplicación al cargar DOM
+  document.addEventListener('DOMContentLoaded', () => {
+    loadState();
+    renderAll();
+  });
+
+  function loadState() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        appState = { ...appState, ...parsed };
+      } catch (e) {
+        console.error('Error leyendo localStorage:', e);
+      }
+    }
+    document.getElementById('botToken').value = appState.botToken || '';
+    document.getElementById('alertRadius').value = appState.alertRadius || 250;
+  }
+
+  function persistState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+  }
+
+  function saveSettings() {
+    appState.botToken = document.getElementById('botToken').value.trim();
+    appState.alertRadius = parseInt(document.getElementById('alertRadius').value, 10) || 250;
+    persistState();
+    showToast('✅ Configuración guardada');
+  }
+
+  // =========================================================
+  // NAVEGACIÓN ENTRE PESTAÑAS Y UTILIDADES UI
+  // =========================================================
+  function switchTab(tabName) {
+    document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+    const tabIndex = tabName === 'drive' ? 0 : tabName === 'stops' ? 1 : 2;
+    document.querySelectorAll('.tab-btn')[tabIndex].classList.add('active');
+    renderAll();
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.style.display = 'block';
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => {
+      toast.style.display = 'none';
+    }, 3200);
+  }
+
+  // =========================================================
+  // WEB AUDIO API: SONIDO DE CONFIRMACIÓN SIN ARCHIVOS MP3
+  // =========================================================
+  function playConfirmationSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+
+      // Dos tonos suaves ascendentes (campana de confirmación)
+      const now = ctx.currentTime;
+      const notes = [587.33, 880]; // Re5 -> La5
+
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.16);
+
+        gain.gain.setValueAtTime(0.001, now + i * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + i * 0.16 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now + i * 0.16);
+        osc.stop(now + i * 0.16 + 0.36);
+      });
+    } catch (e) {
+      console.warn('Audio no soportado o bloqueado:', e);
+    }
+  }
+
+  // =========================================================
+  // SECCIÓN 1: PRUEBA DE BOT TELEGRAM
+  // =========================================================
+  async function testTelegramBot() {
+    const token = document.getElementById('botToken').value.trim();
+    const resultDiv = document.getElementById('botTestResult');
+
+    if (!token) {
+      resultDiv.innerHTML = '<span style="color: var(--accent-red);">⚠️ Ingresa primero el Bot Token.</span>';
+      return;
+    }
+
+    saveSettings();
+    resultDiv.innerHTML = '<span style="color: var(--accent-amber);">⏳ Conectando con Telegram...</span>';
+
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+      const data = await response.json();
+
+      if (data.ok) {
+        resultDiv.innerHTML = `<span style="color: var(--accent-green);">✅ ¡Conexión exitosa! Bot activo: <strong>@${data.result.username}</strong></span>`;
+      } else {
+        resultDiv.innerHTML = `<span style="color: var(--accent-red);">❌ Error: ${data.description || 'Token inválido'}</span>`;
+      }
+    } catch (err) {
+      resultDiv.innerHTML = '<span style="color: var(--accent-red);">❌ Error de red. Verifica tu conexión a internet.</span>';
+    }
+  }
+
+  // =========================================================
+  // SECCIÓN 2: GESTIÓN DE PARADAS Y GEOLOCALIZACIÓN
+  // =========================================================
+  function captureCurrentLocation() {
+    if (!navigator.geolocation) {
+      showToast('❌ Tu navegador no soporta GPS');
+      return;
+    }
+
+    showToast('📡 Obteniendo ubicación exacta...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        document.getElementById('stopLat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('stopLng').value = pos.coords.longitude.toFixed(6);
+        showToast(`✅ Ubicación capturada (Precisión: ${Math.round(pos.coords.accuracy)}m)`);
+      },
+      (err) => {
+        showToast(`❌ Error GPS: ${err.message}`);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  function saveStop() {
+    const editId = document.getElementById('editStopId').value;
+    const name = document.getElementById('studentName').value.trim();
+    const chatId = document.getElementById('chatId').value.trim();
+    const lat = parseFloat(document.getElementById('stopLat').value);
+    const lng = parseFloat(document.getElementById('stopLng').value);
+
+    if (!name || !chatId || isNaN(lat) || isNaN(lng)) {
+      showToast('⚠️ Completa todos los campos y coordenadas');
+      return;
+    }
+
+    if (editId) {
+      const idx = appState.stops.findIndex(s => s.id === editId);
+      if (idx !== -1) {
+        appState.stops[idx] = { ...appState.stops[idx], name, chatId, lat, lng };
+      }
+      cancelEdit();
+      showToast('✅ Parada actualizada');
+    } else {
+      appState.stops.push({
+        id: Date.now().toString(),
+        name,
+        chatId,
+        lat,
+        lng,
+        status: 'pending'
+      });
+      clearStopForm();
+      showToast('✅ Parada agregada');
+    }
+
+    persistState();
+    renderAll();
+  }
+
+  function editStop(id) {
+    const stop = appState.stops.find(s => s.id === id);
+    if (!stop) return;
+
+    document.getElementById('editStopId').value = stop.id;
+    document.getElementById('studentName').value = stop.name;
+    document.getElementById('chatId').value = stop.chatId;
+    document.getElementById('stopLat').value = stop.lat;
+    document.getElementById('stopLng').value = stop.lng;
+
+    document.getElementById('formTitle').textContent = 'Editar Parada';
+    document.getElementById('btnCancelEdit').style.display = 'flex';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelEdit() {
+    clearStopForm();
+    document.getElementById('formTitle').textContent = 'Agregar Nueva Parada';
+    document.getElementById('btnCancelEdit').style.display = 'none';
+  }
+
+  function clearStopForm() {
+    document.getElementById('editStopId').value = '';
+    document.getElementById('studentName').value = '';
+    document.getElementById('chatId').value = '';
+    document.getElementById('stopLat').value = '';
+    document.getElementById('stopLng').value = '';
+  }
+
+  function deleteStop(id) {
+    if (!confirm('¿Eliminar esta parada de la ruta?')) return;
+    appState.stops = appState.stops.filter(s => s.id !== id);
+    persistState();
+    renderAll();
+    showToast('🗑️ Parada eliminada');
+  }
+
+  function moveStop(index, direction) {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= appState.stops.length) return;
+
+    const temp = appState.stops[index];
+    appState.stops[index] = appState.stops[targetIndex];
+    appState.stops[targetIndex] = temp;
+
+    persistState();
+    renderAll();
+  }
+
+  // Exportar / Importar JSON
+  function exportBackup() {
+    const dataStr = JSON.stringify(appState, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `respaldo_ruta_escolar_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📤 Respaldo descargado');
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (Array.isArray(imported.stops)) {
+          appState = {
+            botToken: imported.botToken || '',
+            alertRadius: imported.alertRadius || 250,
+            stops: imported.stops
+          };
+          persistState();
+          loadState();
+          renderAll();
+          showToast('✅ Respaldo restaurado correctamente');
+        } else {
+          showToast('❌ Archivo JSON inválido');
+        }
+      } catch (err) {
+        showToast('❌ Error al leer el archivo');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  // =========================================================
+  // SECCIÓN 3: MODO CONDUCCIÓN, HAVERSINE Y WAKE LOCK
+  // =========================================================
+  function getNextPendingStop() {
+    return appState.stops.find(s => s.status === 'pending') || null;
+  }
+
+  // Fórmula matemática de Haversine (retorna distancia en metros)
+  function calculateHaversineMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000; // Radio de la Tierra en metros
+    const toRad = deg => deg * (Math.PI / 180);
+
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  async function requestWakeLock() {
+    if ('wakeLock' in navigator) {
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+      } catch (err) {
+        console.warn('Wake Lock no disponible:', err);
+      }
+    }
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock !== null) {
+      wakeLock.release().then(() => { wakeLock = null; });
+    }
+  }
+
+  // Re-activar Wake Lock si el conductor minimiza y vuelve a abrir la app
+  document.addEventListener('visibilitychange', () => {
+    if (wakeLock !== null && document.visibilityState === 'visible' && isDriving) {
+      requestWakeLock();
+    }
+  });
+
+  function toggleDriving() {
+    if (isDriving) {
+      stopDriving();
+    } else {
+      startDriving();
+    }
+  }
+
+  function startDriving() {
+    if (!appState.botToken) {
+      showToast('⚠️ Configura primero el Bot Token en la pestaña Bot');
+      switchTab('config');
+      return;
+    }
+
+    if (!getNextPendingStop()) {
+      showToast('⚠️ No hay paradas pendientes. Reinicia el recorrido o agrega paradas.');
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      showToast('❌ GPS no disponible en este dispositivo');
+      return;
+    }
+
+    // Inicializar contexto de audio con interacción del usuario (requisito iOS/Android)
+    playConfirmationSound();
+
+    isDriving = true;
+    requestWakeLock();
+
+    const btn = document.getElementById('btnToggleDrive');
+    btn.className = 'btn btn-red btn-giant';
+    btn.innerHTML = '⏹️ DETENER RECORRIDO';
+
+    document.getElementById('driveHud').classList.add('active-route');
+    const badge = document.getElementById('gpsStatus');
+    badge.textContent = 'GPS Activo';
+    badge.classList.add('active');
+
+    watchId = navigator.geolocation.watchPosition(
+      onPositionUpdate,
+      (err) => {
+        document.getElementById('hudAccuracy').textContent = `⚠️ Error GPS: ${err.message}`;
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 1000,
+        timeout: 10000
+      }
+    );
+  }
+
+  function stopDriving() {
+    isDriving = false;
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    releaseWakeLock();
+
+    const btn = document.getElementById('btnToggleDrive');
+    btn.className = 'btn btn-green btn-giant';
+    btn.innerHTML = '▶️ INICIAR RECORRIDO';
+
+    document.getElementById('driveHud').classList.remove('active-route');
+    const badge = document.getElementById('gpsStatus');
+    badge.textContent = 'GPS Inactivo';
+    badge.classList.remove('active');
+    document.getElementById('hudAccuracy').textContent = 'Recorrido detenido';
+  }
+
+  async function onPositionUpdate(position) {
+    if (!isDriving) return;
+
+    const nextStop = getNextPendingStop();
+    if (!nextStop) {
+      document.getElementById('hudStudentName').textContent = '🎉 ¡Ruta Completada!';
+      document.getElementById('hudDistance').textContent = '0 m';
+      document.getElementById('hudAccuracy').textContent = 'Todos los niños han sido avisados';
+      stopDriving();
+      return;
+    }
+
+    const currentLat = position.coords.latitude;
+    const currentLng = position.coords.longitude;
+    const accuracy = Math.round(position.coords.accuracy);
+
+    const distance = Math.round(
+      calculateHaversineMeters(currentLat, currentLng, nextStop.lat, nextStop.lng)
+    );
+
+    // Actualizar pantalla gigante
+    document.getElementById('hudStudentName').textContent = nextStop.name;
+    const distEl = document.getElementById('hudDistance');
+    distEl.textContent = `${distance} m`;
+    distEl.className = distance <= appState.alertRadius + 150 ? 'hud-distance warning' : 'hud-distance';
+    document.getElementById('hudAccuracy').textContent = `Precisión GPS: ±${accuracy} m | Aviso a ≤ ${appState.alertRadius} m`;
+
+    // Verificar umbral de disparo automático
+    if (distance <= appState.alertRadius && !isSendingTelegram) {
+      await triggerTelegramAlert(nextStop);
+    }
+  }
+
+  async function triggerTelegramAlert(stop) {
+    isSendingTelegram = true;
+    const messageText = `🚌 ¡Hola! El recorrido escolar está a ${appState.alertRadius} metros de su domicilio. Por favor salir.`;
+
+    try {
+      const url = `https://api.telegram.org/bot${appState.botToken}/sendMessage`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: stop.chatId,
+          text: messageText
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.ok) {
+        stop.status = 'notified';
+        persistState();
+        playConfirmationSound();
+        showToast(`✅ Avisado por Telegram: ${stop.name}`);
+        renderAll();
+      } else {
+        showToast(`❌ Error Telegram (${stop.name}): ${data.description}`);
+      }
+    } catch (error) {
+      console.error('Fallo al enviar mensaje:', error);
+      showToast(`⚠️ Sin red al avisar a ${stop.name}, reintentando...`);
+    } finally {
+      isSendingTelegram = false;
+    }
+  }
+
+  function skipCurrentStop() {
+    const nextStop = getNextPendingStop();
+    if (!nextStop) {
+      showToast('No hay paradas pendientes para saltar');
+      return;
+    }
+    nextStop.status = 'skipped';
+    persistState();
+    renderAll();
+    showToast(`⏭️ Saltado: ${nextStop.name}`);
+  }
+
+  function resetRouteDay() {
+    if (!confirm('¿Reiniciar todas las paradas a "Pendiente" para un nuevo día?')) return;
+    appState.stops.forEach(s => s.status = 'pending');
+    persistState();
+    renderAll();
+    showToast('🔄 Recorrido listo para hoy');
+  }
+
+  // =========================================================
+  // RENDERIZADO DE INTERFAZ
+  // =========================================================
+  function renderAll() {
+    renderHudPreview();
+    renderDriveRouteList();
+    renderManageStopsList();
+  }
+
+  function renderHudPreview() {
+    const nextStop = getNextPendingStop();
+    const nameEl = document.getElementById('hudStudentName');
+    const distEl = document.getElementById('hudDistance');
+
+    if (!nextStop) {
+      nameEl.textContent = appState.stops.length === 0 ? 'Sin paradas' : '🎉 ¡Ruta Completada!';
+      distEl.textContent = '--- m';
+    } else if (!isDriving) {
+      nameEl.textContent = nextStop.name;
+      distEl.textContent = 'En espera';
+    }
+  }
+
+  function renderDriveRouteList() {
+    const container = document.getElementById('driveRouteList');
+    if (appState.stops.length === 0) {
+      container.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">Agrega paradas en la pestaña "📍 Paradas".</p>';
+      return;
+    }
+
+    container.innerHTML = appState.stops.map((stop, idx) => {
+      let badgeHtml = '<span class="status-pill">⏳ Pendiente</span>';
+      let itemClass = 'stop-item';
+
+      if (stop.status === 'notified') {
+        badgeHtml = '<span class="status-pill done">Avisado ✅</span>';
+        itemClass += ' notified';
+      } else if (stop.status === 'skipped') {
+        badgeHtml = '<span class="status-pill skip">No va hoy ⏭️</span>';
+        itemClass += ' skipped';
+      }
+
+      return `
+        <div class="${itemClass}">
+          <div class="stop-header">
+            <div>
+              <div class="stop-title">${idx + 1}. ${stop.name}</div>
+              <div class="stop-meta">ID: ${stop.chatId}</div>
+            </div>
+            ${badgeHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderManageStopsList() {
+    const container = document.getElementById('manageStopsList');
+    document.getElementById('stopsCount').textContent = appState.stops.length;
+
+    if (appState.stops.length === 0) {
+      container.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">Aún no has registrado paradas.</p>';
+      return;
+    }
+
+    container.innerHTML = appState.stops.map((stop, idx) => `
+      <div class="stop-item">
+        <div class="stop-header">
+          <div>
+            <div class="stop-title">#${idx + 1} - ${stop.name}</div>
+            <div class="stop-meta">Chat ID: ${stop.chatId} | GPS: ${stop.lat.toFixed(5)}, ${stop.lng.toFixed(5)}</div>
+          </div>
+        </div>
+        <div class="stop-actions">
+          <button class="btn btn-outline btn-sm" onclick="moveStop(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>⬆️</button>
+          <button class="btn btn-outline btn-sm" onclick="moveStop(${idx}, 1)" ${idx === appState.stops.length - 1 ? 'disabled' : ''}>⬇️</button>
+          <button class="btn btn-blue btn-sm" onclick="editStop('${stop.id}')">✏️ Editar</button>
+          <button class="btn btn-red btn-sm" onclick="deleteStop('${stop.id}')">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+</script>
+</body>
+</html>
